@@ -39,6 +39,10 @@ src/
   lib/
     ticker.ts             one requestAnimationFrame loop for the whole site
     motion.ts             easings, clamp, damp
+    otp.ts                client for the phone-reveal endpoints
+api/
+  otp/send.ts             emails a hashed one-time code, logs the visitor
+  otp/verify.ts           checks the code, returns the protected number
   index.css               every style on the site
 public/                   resume PDF, favicon, hero mark, robots.txt
 ```
@@ -77,7 +81,8 @@ Live at <https://rahuldevstack.pro> — every push to `main` builds and publishe
 - Build command: `npm run build`
 - Output directory: `dist`
 - Install command: `npm ci`
-- Environment variables: none
+- Environment variables: see **Phone reveal (OTP)** below
+- Functions: everything in `api/` runs on Vercel's free Edge runtime
 
 The apex domain is canonical; `www.rahuldevstack.pro` permanently redirects
 (308) to it. DNS is hosted at the registrar (Hostinger): `A @` → `216.198.79.1`
