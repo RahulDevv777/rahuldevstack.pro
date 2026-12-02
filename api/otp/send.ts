@@ -99,6 +99,37 @@ async function sendEmail(to: string, code: string) {
   const subject = `${code} is your RahulDevStack.Pro access code`;
   const text = `Your RahulDevStack.Pro access code is ${code}. It expires in 10 minutes and can be used once.`;
 
+  // Primary: a Google Apps Script web app that sends through your own Gmail.
+  // No third-party signup, no domain, 100 free emails/day.
+  if (process.env.OTP_MAIL_WEBHOOK_URL) {
+    try {
+      const res = await fetch(process.env.OTP_MAIL_WEBHOOK_URL, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          secret: process.env.OTP_MAIL_SECRET || '',
+          to,
+          subject,
+          html: emailHtml(code),
+          text,
+          fromName: 'RahulDevStack.Pro',
+        }),
+      });
+      if (!res.ok) {
+        return { ok: false as const, detail: `mail_webhook_${res.status}` };
+      }
+      const payload = (await res.json().catch(() => ({ ok: true }))) as {
+        ok?: boolean;
+        error?: string;
+      };
+      return payload.ok === false
+        ? { ok: false as const, detail: `mail_webhook_${payload.error ?? 'failed'}` }
+        : { ok: true as const };
+    } catch {
+      return { ok: false as const, detail: 'mail_webhook_unreachable' };
+    }
+  }
+
   if (process.env.RESEND_API_KEY) {
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
