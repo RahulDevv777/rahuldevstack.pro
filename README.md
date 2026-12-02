@@ -40,10 +40,10 @@ src/
     ticker.ts             one requestAnimationFrame loop for the whole site
     motion.ts             easings, clamp, damp
     otp.ts                client for the phone-reveal endpoints
+  index.css               every style on the site
 api/
   otp/send.ts             emails a hashed one-time code, logs the visitor
   otp/verify.ts           checks the code, returns the protected number
-  index.css               every style on the site
 public/                   resume PDF, favicon, hero mark, robots.txt
 ```
 
@@ -121,6 +121,45 @@ rm ~/Library/LaunchAgents/pro.rahuldevstack.autodeploy.plist
 `npm run deploy` builds and publishes `dist/` to the `gh-pages` branch, served at
 <https://rahuldevv777.github.io/rahuldevstack.pro/>. Useful as a spare copy; the
 canonical site is the domain on Vercel.
+
+## Phone reveal (OTP)
+
+The contact page shows a masked number. A visitor enters **their phone + email**,
+gets a 6-digit code by email, and only after verifying does the server return the
+real number. The number lives in a server env var, never in the bundle.
+
+`api/otp/send.ts` → rate-limits, hashes the code (SHA-256 + `OTP_SECRET`), stores
+it in Redis for 10 minutes, emails it, and logs the attempt.
+`api/otp/verify.ts` → 5 tries max, deletes the code on success, logs the verify,
+returns `CONTACT_PHONE`.
+
+Both run on Vercel's free Edge runtime with no npm dependencies.
+
+### Free setup (one-time, ~5 minutes)
+
+1. **Storage — Upstash Redis** (free 10k commands/day)
+   - <https://console.upstash.com> → create a database → **REST API** tab
+   - copy `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`
+2. **Email — Brevo** (free 300/day, no domain needed)
+   - <https://app.brevo.com> → **SMTP & API → API Keys** → create key
+   - **Senders** → add `no-reply@rahuldevstack.pro` (or any address you own) and
+     click the verification link
+   - copy the key into `BREVO_API_KEY`
+   - *(Alternative: `RESEND_API_KEY` — but Resend requires a verified domain to
+     email arbitrary visitors.)*
+3. **Vercel env vars** → Project → Settings → Environment Variables:
+   `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `BREVO_API_KEY`,
+   `OTP_FROM_EMAIL`, `OTP_SECRET` (`openssl rand -hex 32`), `CONTACT_PHONE`
+4. Redeploy. Full list and formatting: `.env.example`.
+
+Visitor attempts land in the Redis list `leads` (most recent first, capped at
+1000) as JSON: `{ at, event, phone, email, ip, userAgent }` — read them in the
+Upstash **Data Browser**, or `GET /lrange/leads/0/999` with the REST token.
+
+Limits: 10 sends/hour per IP, 3 per phone, 5 wrong codes per code.
+
+Local testing: `npx vercel dev` (Vite alone does not serve `api/`). The GitHub
+Pages mirror is static only — the OTP endpoints exist on Vercel.
 
 ## Content
 
