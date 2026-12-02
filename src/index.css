@@ -2120,6 +2120,87 @@ ol {
   flex-wrap: wrap;
 }
 
+/* Phone reveal: masked value, OTP form. */
+.cc-phone {
+  color: inherit;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.cc-phone:hover {
+  text-decoration: underline;
+}
+
+.cc-phone-locked {
+  color: var(--label);
+  letter-spacing: 0.08em;
+}
+
+.cc-form {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.cc-field {
+  display: grid;
+  gap: 5px;
+}
+
+.cc-field > span {
+  color: var(--label);
+  font-size: 0.64rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.cc-input {
+  width: 100%;
+  padding: 10px 11px;
+  border-radius: 8px;
+  border: 1px solid rgba(20, 20, 32, 0.14);
+  background: #ffffff;
+  color: #17171d;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 400;
+  line-height: 1.4;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.cc-input::placeholder {
+  color: #a6a6ae;
+}
+
+.cc-input:focus {
+  outline: none;
+  border-color: rgba(20, 20, 32, 0.45);
+  box-shadow: 0 0 0 3px rgba(20, 20, 32, 0.08);
+}
+
+.cc-code {
+  text-align: center;
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: 0.38em;
+  padding-left: calc(11px + 0.38em);
+}
+
+.cc-note {
+  color: var(--label);
+  font-size: 0.68rem;
+  line-height: 1.55;
+}
+
+.cc-error {
+  color: #a01a1a;
+  font-size: 0.72rem;
+  line-height: 1.5;
+}
+
 .c-btn {
   display: inline-flex;
   align-items: center;
@@ -2235,6 +2316,13 @@ ol {
   font-weight: 400;
   line-height: 1.4;
   overflow-wrap: anywhere;
+}
+
+.cv-strip-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 /* Endless resume ticker along the bottom edge of the last page. */

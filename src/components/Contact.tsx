@@ -1,11 +1,28 @@
 import { useState } from 'react';
-import type { CSSProperties } from 'react';
-import { ArrowUpRight, Check, Copy, Download, FileText, Mail } from 'lucide-react';
+import type { CSSProperties, FormEvent } from 'react';
+import {
+  ArrowUpRight,
+  Check,
+  Copy,
+  Download,
+  FileText,
+  Mail,
+  Phone,
+  ShieldCheck,
+} from 'lucide-react';
 import { education, profile } from '../data/content';
+import {
+  formatPhone,
+  otpErrorMessage,
+  sendOtp,
+  verifyOtp,
+} from '../lib/otp';
 
 const CV_URL = `${import.meta.env.BASE_URL}Rahuldev_Muthamsetty_Resume.pdf`;
 const CV_NAME = CV_URL.split('/').pop() ?? 'Rahuldev_Muthamsetty_Resume.pdf';
-const CV_META = 'PDF · 82 KB · two pages';
+const CV_META = 'PDF · 29 KB · one page';
+
+type PhoneStage = 'idle' | 'form' | 'sent' | 'revealed';
 
 const LinkedinGlyph = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
@@ -123,6 +140,58 @@ const MARQUEE = Array.from(
 
 export const ContactPage = ({ active }: ContactPageProps) => {
   const [copied, setCopied] = useState(false);
+  const [phoneStage, setPhoneStage] = useState<PhoneStage>('idle');
+  const [visitorPhone, setVisitorPhone] = useState('');
+  const [visitorEmail, setVisitorEmail] = useState('');
+  const [otpCode, setOtpCode] = useState('');
+  const [requestId, setRequestId] = useState('');
+  const [phoneBusy, setPhoneBusy] = useState(false);
+  const [phoneError, setPhoneError] = useState('');
+  const [revealedPhone, setRevealedPhone] = useState('');
+  const [phoneCopied, setPhoneCopied] = useState(false);
+
+  const requestCode = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (phoneBusy) return;
+    setPhoneError('');
+    setPhoneBusy(true);
+    try {
+      const result = await sendOtp(visitorPhone, visitorEmail);
+      setRequestId(result.requestId);
+      setOtpCode('');
+      setPhoneStage('sent');
+    } catch (error) {
+      setPhoneError(otpErrorMessage(error));
+    } finally {
+      setPhoneBusy(false);
+    }
+  };
+
+  const confirmCode = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (phoneBusy) return;
+    setPhoneError('');
+    setPhoneBusy(true);
+    try {
+      const result = await verifyOtp(requestId, otpCode);
+      setRevealedPhone(result.phone);
+      setPhoneStage('revealed');
+    } catch (error) {
+      setPhoneError(otpErrorMessage(error));
+    } finally {
+      setPhoneBusy(false);
+    }
+  };
+
+  const copyPhone = () => {
+    navigator.clipboard
+      ?.writeText(revealedPhone)
+      .then(() => {
+        setPhoneCopied(true);
+        window.setTimeout(() => setPhoneCopied(false), 2200);
+      })
+      .catch(() => undefined);
+  };
 
   const copyEmail = () => {
     navigator.clipboard
@@ -240,35 +309,174 @@ export const ContactPage = ({ active }: ContactPageProps) => {
           >
             <div className="cc-top">
               <span className="cc-icon">
-                <FileText size={18} strokeWidth={1.7} />
+                <Phone size={18} strokeWidth={1.7} />
               </span>
-              <h3 className="cc-title">Download CV</h3>
+              <h3 className="cc-title">Phone</h3>
               <p className="cc-desc">
-                Every project, role and skill on one page — view it here or save
-                the PDF for your team.
+                Protected number. Verify with a one-time code and it unlocks for
+                this visit.
               </p>
-              <span className="cc-value">{CV_META}</span>
+              <span className="cc-value">
+                {phoneStage === 'revealed' ? (
+                  <a className="cc-phone" href={`tel:${revealedPhone}`}>
+                    {formatPhone(revealedPhone)}
+                  </a>
+                ) : (
+                  <span className="cc-phone-locked">
+                    +91 &bull;&bull;&bull;&bull;&bull; &bull;&bull;&bull;&bull;&bull;
+                  </span>
+                )}
+              </span>
             </div>
-            <div className="cc-actions">
-              <a
-                className="c-btn c-btn-primary"
-                href={CV_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <FileText size={14} strokeWidth={1.8} />
-                <span>View CV</span>
-              </a>
-              <a
-                className="c-btn c-btn-ghost"
-                href={CV_URL}
-                download={CV_NAME}
-                aria-label={`Download ${CV_NAME}`}
-              >
-                <Download size={14} strokeWidth={1.8} />
-                <span>Download</span>
-              </a>
-            </div>
+
+            {phoneStage === 'idle' ? (
+              <div className="cc-actions">
+                <button
+                  type="button"
+                  className="c-btn c-btn-primary"
+                  onClick={() => {
+                    setPhoneError('');
+                    setPhoneStage('form');
+                  }}
+                >
+                  <ShieldCheck size={14} strokeWidth={1.8} />
+                  <span>Reveal number</span>
+                </button>
+              </div>
+            ) : null}
+
+            {phoneStage === 'form' ? (
+              <form className="cc-form" onSubmit={requestCode}>
+                <label className="cc-field">
+                  <span>Your phone</span>
+                  <input
+                    className="cc-input"
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    placeholder="+91 98765 43210"
+                    value={visitorPhone}
+                    onChange={(event) => setVisitorPhone(event.target.value)}
+                    required
+                  />
+                </label>
+                <label className="cc-field">
+                  <span>Your email</span>
+                  <input
+                    className="cc-input"
+                    type="email"
+                    autoComplete="email"
+                    placeholder="you@company.com"
+                    value={visitorEmail}
+                    onChange={(event) => setVisitorEmail(event.target.value)}
+                    required
+                  />
+                </label>
+                <div className="cc-actions">
+                  <button
+                    type="submit"
+                    className="c-btn c-btn-primary"
+                    disabled={phoneBusy}
+                  >
+                    <Mail size={14} strokeWidth={1.8} />
+                    <span>{phoneBusy ? 'Sending code…' : 'Send code'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="c-btn c-btn-ghost"
+                    onClick={() => {
+                      setPhoneError('');
+                      setPhoneStage('idle');
+                    }}
+                  >
+                    Cancel
+                  </button>
+                </div>
+                <p className="cc-note">
+                  The 6-digit code goes to your email. Your number is logged to
+                  keep this line spam-free.
+                </p>
+                {phoneError ? (
+                  <p className="cc-error" role="alert">
+                    {phoneError}
+                  </p>
+                ) : null}
+              </form>
+            ) : null}
+
+            {phoneStage === 'sent' ? (
+              <form className="cc-form" onSubmit={confirmCode}>
+                <label className="cc-field">
+                  <span>6-digit code</span>
+                  <input
+                    className="cc-input cc-code"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    pattern="[0-9]{6}"
+                    maxLength={6}
+                    value={otpCode}
+                    onChange={(event) =>
+                      setOtpCode(event.target.value.replace(/\D/g, ''))
+                    }
+                    required
+                  />
+                </label>
+                <div className="cc-actions">
+                  <button
+                    type="submit"
+                    className="c-btn c-btn-primary"
+                    disabled={phoneBusy}
+                  >
+                    <Check size={14} strokeWidth={2} />
+                    <span>{phoneBusy ? 'Checking…' : 'Verify & reveal'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="c-btn c-btn-ghost"
+                    onClick={() => {
+                      setPhoneError('');
+                      setPhoneStage('form');
+                    }}
+                  >
+                    Change
+                  </button>
+                </div>
+                <p className="cc-note">
+                  Code sent to {visitorEmail}. It expires in 10 minutes.
+                </p>
+                {phoneError ? (
+                  <p className="cc-error" role="alert">
+                    {phoneError}
+                  </p>
+                ) : null}
+              </form>
+            ) : null}
+
+            {phoneStage === 'revealed' ? (
+              <div className="cc-actions">
+                <a
+                  className="c-btn c-btn-primary"
+                  href={`tel:${revealedPhone}`}
+                >
+                  <Phone size={14} strokeWidth={1.8} />
+                  <span>Call</span>
+                </a>
+                <button
+                  type="button"
+                  className="c-btn c-btn-ghost"
+                  onClick={copyPhone}
+                  aria-label="Copy phone number to clipboard"
+                >
+                  {phoneCopied ? (
+                    <Check size={14} strokeWidth={2} />
+                  ) : (
+                    <Copy size={14} strokeWidth={1.8} />
+                  )}
+                  <span>{phoneCopied ? 'Copied' : 'Copy'}</span>
+                </button>
+              </div>
+            ) : null}
           </article>
         </div>
 
@@ -286,10 +494,21 @@ export const ContactPage = ({ active }: ContactPageProps) => {
               </div>
             </div>
           </div>
-          <a className="c-btn c-btn-primary" href={CV_URL} download={CV_NAME}>
-            <Download size={14} strokeWidth={1.8} />
-            <span>Download resume</span>
-          </a>
+          <div className="cv-strip-actions">
+            <a
+              className="c-btn c-btn-ghost"
+              href={CV_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <FileText size={14} strokeWidth={1.8} />
+              <span>View CV</span>
+            </a>
+            <a className="c-btn c-btn-primary" href={CV_URL} download={CV_NAME}>
+              <Download size={14} strokeWidth={1.8} />
+              <span>Download resume</span>
+            </a>
+          </div>
         </div>
       </div>
 
