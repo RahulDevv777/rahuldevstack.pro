@@ -140,16 +140,19 @@ Both run on Vercel's free Edge runtime with no npm dependencies.
 1. **Storage — Upstash Redis** (free 10k commands/day)
    - <https://console.upstash.com> → create a database → **REST API** tab
    - copy `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`
-2. **Email — Brevo** (free 300/day, no domain needed)
-   - <https://app.brevo.com> → **SMTP & API → API Keys** → create key
-   - **Senders** → add `no-reply@rahuldevstack.pro` (or any address you own) and
-     click the verification link
-   - copy the key into `BREVO_API_KEY`
-   - *(Alternative: `RESEND_API_KEY` — but Resend requires a verified domain to
-     email arbitrary visitors.)*
+2. **Email — Google Apps Script** (your own Gmail, 100/day free, no signup)
+   - Follow the header of `scripts/otp-mail-apps-script.js`:
+     script.google.com → new project → paste the file → set the secret →
+     **Deploy → New deployment → Web app**, *Execute as: Me*, *Who has access:
+     Anyone* → copy the `/exec` URL
+   - env vars: `OTP_MAIL_WEBHOOK_URL` (that URL) and `OTP_MAIL_SECRET` (same
+     secret)
+   - Alternatives: `RESEND_API_KEY` (needs a verified domain) or
+     `BREVO_API_KEY` — only one provider is used, in that priority order.
 3. **Vercel env vars** → Project → Settings → Environment Variables:
-   `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `BREVO_API_KEY`,
-   `OTP_FROM_EMAIL`, `OTP_SECRET` (`openssl rand -hex 32`), `CONTACT_PHONE`
+   `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`,
+   `OTP_MAIL_WEBHOOK_URL`, `OTP_MAIL_SECRET`, `OTP_SECRET`
+   (`openssl rand -hex 32`), `CONTACT_PHONE`
 4. Redeploy. Full list and formatting: `.env.example`.
 
 Visitor attempts land in the Redis list `leads` (most recent first, capped at
