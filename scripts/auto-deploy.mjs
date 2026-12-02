@@ -31,6 +31,7 @@ const BRANCH = 'main';
 // Only these paths can trigger a deploy.
 const WATCHED = [
   'src',
+  'api',
   'public',
   'scripts',
   'index.html',
